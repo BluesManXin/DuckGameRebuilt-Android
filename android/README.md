@@ -1,9 +1,15 @@
-# Duck Game Rebuilt — Android 移植（v0.8 实机版）
+# Duck Game Rebuilt — Android 移植（v0.9 实机版）
 
 把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
 运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
 
-## v0.8 已实机验证
+源码仓库：
+
+```text
+https://github.com/BluesManXin/DuckGameRebuilt-Android
+```
+
+## v0.9 已实机验证
 
 测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
 
@@ -123,16 +129,27 @@ adb shell appops set com.duckgame.rebuilt MANAGE_EXTERNAL_STORAGE allow
 更新检查通过 GitHub Releases API 完成，代码在
 [android/UpdateChecker.cs](UpdateChecker.cs)。
 
-### 启用前必须填仓库
+### 已启用
 
-当前 `UpdateConfig.Repository` 还是空的，所以更新检查处于禁用状态：
+更新仓库已经配置为：
 
 ```csharp
-public const string Repository = ""; // "yourname/DuckGameRebuilt-Android"
+public const string Repository = "BluesManXin/DuckGameRebuilt-Android";
 ```
 
-改完后重新构建即可。仓库必须是你自己的 **Android 发布仓库**，
-不要填原作者的游戏源码仓库。
+对应 GitHub：
+
+```text
+https://github.com/BluesManXin/DuckGameRebuilt-Android
+```
+
+Release 页：
+
+```text
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases
+```
+
+以后换仓库时改 `android/UpdateChecker.cs` 里的 `Repository` 并重新构建。
 
 ### 发布 tag 约定
 
@@ -149,8 +166,8 @@ android-v9
 当前版本：
 
 ```xml
-<ApplicationVersion>8</ApplicationVersion>
-<ApplicationDisplayVersion>1.4.8.5-android.8</ApplicationDisplayVersion>
+<ApplicationVersion>9</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.9</ApplicationDisplayVersion>
 ```
 
 以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
@@ -234,7 +251,7 @@ adb logcat -s DuckGameAndroid
 ## 安装
 
 ```powershell
-adb install -r dist\DuckGameRebuilt-Android-v0.8-arm64.apk
+adb install -r dist\DuckGameRebuilt-Android-v0.9-arm64.apk
 ```
 
 要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
@@ -242,7 +259,13 @@ adb install -r dist\DuckGameRebuilt-Android-v0.8-arm64.apk
 SHA-256：
 
 ```text
-D131FC08FA052EE815E2B43944A67437A3C7214DA254BBB67DCD0354AF4B86EA
+DD05D4CF9691A95AFE43518BA8D5CA75A75D1D852DABF182F2ADC53434589B92
+```
+
+GitHub Release：
+
+```text
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v9
 ```
 
 ## 联机

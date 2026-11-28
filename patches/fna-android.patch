@@ -1,0 +1,19 @@
+﻿diff --git a/src/FNAPlatform/SDL3_FNAPlatform.cs b/src/FNAPlatform/SDL3_FNAPlatform.cs
+index 0998fe7..bbe14aa 100644
+--- a/src/FNAPlatform/SDL3_FNAPlatform.cs
++++ b/src/FNAPlatform/SDL3_FNAPlatform.cs
+@@ -1453,6 +1453,14 @@ namespace Microsoft.Xna.Framework
+ 
+ 		private static string GetBaseDirectory()
+ 		{
++			/* Android's SDL_GetBasePath returns "assets:", which is not a
++			 * real filesystem path. FNADroid/Android hosts set the current
++			 * directory to the extracted game root, so use that instead.
++			 */
++			if (OSVersion.Equals("Android"))
++			{
++				return Environment.CurrentDirectory;
++			}
+ 			if (Environment.GetEnvironmentVariable("FNA_SDL_FORCE_BASE_PATH") != "1")
+ 			{
+ 				// If your platform uses a CLR, you want to be in this list!
