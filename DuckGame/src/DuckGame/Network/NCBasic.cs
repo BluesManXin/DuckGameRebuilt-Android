@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -122,6 +122,7 @@ namespace DuckGame
             _basicConnections.Clear();
             _serverIdentifier = identifier;
             _socket = new UdpClient();
+            _socket.EnableBroadcast = true;
             _socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
             _socket.Client.Bind(new IPEndPoint(IPAddress.Any, port));
             try
@@ -438,6 +439,7 @@ namespace DuckGame
         {
             using (UdpClient udpClient = new UdpClient())
             {
+                udpClient.EnableBroadcast = true;
                 udpClient.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
                 udpClient.Client.Bind(new IPEndPoint(endpoint == null ? IPAddress.Any : endpoint, lobbySearchPort));
                 udpClient.Client.ReceiveTimeout = 100;

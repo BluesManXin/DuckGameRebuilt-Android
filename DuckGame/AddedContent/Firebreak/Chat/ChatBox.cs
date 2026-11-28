@@ -397,6 +397,7 @@ namespace DuckGame
                 }
                 return;
             }
+#if !ANDROID
             try
             {
                 Thread thread = new Thread(() =>
@@ -421,6 +422,16 @@ namespace DuckGame
             {
                 DevConsole.Log(e);
             }
+#else
+            try
+            {
+                FNAPlatform.SetClipboardText(value);
+            }
+            catch (Exception e)
+            {
+                DevConsole.Log(e);
+            }
+#endif
         }
 
         private static string GetClipboard()

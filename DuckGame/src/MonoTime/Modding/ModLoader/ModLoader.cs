@@ -1,4 +1,4 @@
-﻿using AddedContent.Firebreak;
+using AddedContent.Firebreak;
 using Microsoft.CSharp;
 using Mono.Cecil;
 using MonoMod.Utils;
@@ -667,7 +667,7 @@ namespace DuckGame
         {
             if (!modsEnabled)
                 return "nomods";
-            using (SHA256Cng shA256Cng = new SHA256Cng())
+            using (SHA256 shA256Cng = SHA256.Create())
             {
                 _modString = string.Join("|", _sortedAccessibleMods.Where(a =>
                 {
@@ -869,6 +869,7 @@ namespace DuckGame
                     .Select(a => MetadataReference.CreateFromFile(a.Location))
                     .ToList();
 
+#if !ANDROID
                 // Add System.Windows.Forms explicitly (helps on Mono/Linux)
                 try
                 {
@@ -877,6 +878,7 @@ namespace DuckGame
                         references.Add(MetadataReference.CreateFromFile(formsAsm.Location));
                 }
                 catch { }
+#endif
 
                 string assemblyName = config.name;
                 

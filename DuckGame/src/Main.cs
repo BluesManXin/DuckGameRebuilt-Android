@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -144,6 +144,13 @@ namespace DuckGame
                 //NCSteam.inviteLobbyID = Main.connectID;
                 Level.current = new JoinServer("127.0.0.1:1337");
             }
+#if ANDROID
+            else if (!string.IsNullOrEmpty(AndroidRuntime.JoinAddress))
+            {
+                SpecialCode = "Joining LAN host " + AndroidRuntime.JoinAddress;
+                Level.current = new JoinServer(AndroidRuntime.JoinAddress);
+            }
+#endif
             else if (Level.current == null)
             {
                 if (networkDebugger)

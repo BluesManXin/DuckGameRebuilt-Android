@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using System;
 using System.Collections.Generic;
@@ -83,6 +83,8 @@ namespace XnaToFna.ProxyDInput
 
         public static DInputState GetState(int player) => player < States.Length ? States[player] : StateDefault;
 
+        public static bool IsConnected(int player) => player >= 0 && player < States.Length && States[player] != null && States[player].connected;
+        public static bool IsXInput(int player) => false;
         public static string GetProductName(int player) => player >= States.Length ? string.Empty : string.Format("ProxyDInput #{0}", player + 1);
 
         public static string GetProductGUID(int player) => player < States.Length ? GamePad.GetGUIDEXT(player) : string.Empty;

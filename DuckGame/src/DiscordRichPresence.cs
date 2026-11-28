@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using DiscordRPC;
 using System.IO;
@@ -7,7 +7,8 @@ namespace DuckGame
 {
 	internal class DiscordRichPresence
 	{
-		static DateTime whenGameStarted;
+		public static bool noRPC = true;
+		public static DateTime whenGameStarted;
 
 		static System.Timers.Timer updatePresence = new System.Timers.Timer(3500)
 		{

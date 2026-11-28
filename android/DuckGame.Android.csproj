@@ -1,0 +1,111 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuckGame.Android</AssemblyName>
+    <RootNamespace>DuckGame.Android</RootNamespace>
+    <ApplicationId>com.duckgame.rebuilt</ApplicationId>
+    <ApplicationTitle>Duck Game Rebuilt</ApplicationTitle>
+    <ApplicationVersion>8</ApplicationVersion>
+    <ApplicationDisplayVersion>1.4.8.5-android.8</ApplicationDisplayVersion>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <AndroidSdkDirectory>D:\Android\Sdk</AndroidSdkDirectory>
+    <AndroidNdkDirectory>D:\Android\Sdk\ndk\27.2.12479018</AndroidNdkDirectory>
+    <JavaSdkDirectory>D:\Android\jdk-17.0.21.1+2</JavaSdkDirectory>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidSupportedAbis>arm64-v8a;x86_64</AndroidSupportedAbis>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <EnableLLVM>false</EnableLLVM>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <DefineConstants>$(DefineConstants);ANDROID</DefineConstants>
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0169;CS0414;CS0219;CS0162;CS0067;CS0108;CS0114;CS0168;CS1998;CS8509;CS8600;CS8602;CS8604;CS8625;SYSLIB0011;CA1416;CA2022;XA4211;XA4301;XA5300</NoWarn>
+    <BaseIntermediateOutputPath>obj\Android\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin\Android\</BaseOutputPath>
+    <AndroidUseAssemblyStore>false</AndroidUseAssemblyStore>
+    <AndroidUseSharedRuntime>false</AndroidUseSharedRuntime>
+    <AndroidLinkMode>None</AndroidLinkMode>
+    <AndroidStripILAfterAOT>false</AndroidStripILAfterAOT>
+    <AndroidCreatePackagePerAbi>false</AndroidCreatePackagePerAbi>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="MainActivity.cs" />
+    <Compile Include="LauncherActivity.cs" />
+    <Compile Include="UpdateChecker.cs" />
+    <Compile Include="VirtualControls.cs" />
+    <Compile Include="..\DuckGame\src\**\*.cs" Exclude="..\DuckGame\src\XnaToFna\**\*.cs;..\DuckGame\src\MonoTime\Sound\Speech.cs;..\DuckGame\src\XnaToFna\ModCompatibility\ConnectionIndicator.cs;..\DuckGame\src\MonoTime\Render\1Windows_Font.cs;..\DuckGame\src\MonoTime\Render\Windows_Font.cs" />
+    <Compile Include="..\DuckGame\AddedContent\**\*.cs" Exclude="..\DuckGame\AddedContent\klof44\DiscordRichPresence.cs" />
+    <Compile Include="..\DuckGame\Recorderator\**\*.cs" />
+    <Compile Include="..\Steam\src\**\*.cs" />
+    <Compile Include="..\build\Stubs\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FNA-src\FNA.NetStandard.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\deps\Steamworks.NET.dll</HintPath>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>..\deps\0Harmony.dll</HintPath>
+    </Reference>
+    <Reference Include="Mono.Cecil">
+      <HintPath>..\deps\Mono.Cecil.dll</HintPath>
+    </Reference>
+    <Reference Include="NAudio">
+      <HintPath>..\DuckGame\lib\NAudio.dll</HintPath>
+    </Reference>
+    <Reference Include="NVorbis">
+      <HintPath>..\DuckGame\lib\NVorbis.dll</HintPath>
+    </Reference>
+    <Reference Include="NVorbis.NAudioSupport">
+      <HintPath>..\DuckGame\lib\NVorbis.NAudioSupport.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>D:\DuckGameRebuilt (1)\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="SixLabors.Fonts">
+      <HintPath>D:\DuckGameRebuilt (1)\SixLabors.Fonts.dll</HintPath>
+    </Reference>
+    <Reference Include="SixLabors.ImageSharp">
+      <HintPath>D:\DuckGameRebuilt (1)\SixLabors.ImageSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="SixLabors.ImageSharp.Drawing">
+      <HintPath>D:\DuckGameRebuilt (1)\SixLabors.ImageSharp.Drawing.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageReference Include="System.Security.Permissions" Version="10.0.0" />
+    <PackageReference Include="System.CodeDom" Version="10.0.0" />
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AndroidLibrary Include="..\build\sdl3-java.jar" Bind="true" />
+    <AndroidNativeLibrary Include="..\build\sdl3-arm64\libSDL3.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="..\build\faudio-arm64\libFAudio.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="..\build\fna3d-arm64\libFNA3D.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="..\build\sdl3-x64\libSDL3.so" Abi="x86_64" />
+    <AndroidNativeLibrary Include="..\build\faudio-x64\libFAudio.so" Abi="x86_64" />
+    <AndroidNativeLibrary Include="..\build\fna3d-x64\libFNA3D.so" Abi="x86_64" />
+    <AndroidAsset Include="..\assets\content.zip" />
+    <AndroidAsset Include="..\assets\lang.txt" />
+    <AndroidAsset Include="..\assets\gamecontrollerdb.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\DuckGame\Resources\version.txt" LogicalName="version.txt" />
+    <EmbeddedResource Include="..\DuckGame\Resources\SlnPath.txt" LogicalName="SlnPath.txt" />
+  </ItemGroup>
+</Project>

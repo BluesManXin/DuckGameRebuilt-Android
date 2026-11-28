@@ -320,6 +320,7 @@ namespace DuckGame
                 ShowFeedback("COPYING IMAGES ISN'T SUPPORTED HERE, TRY SAVING IT", true);
                 return;
             }
+#if !ANDROID
             Thread thread = new Thread(() =>
             {
                 try
@@ -352,6 +353,9 @@ namespace DuckGame
             };
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
+#else
+            ShowFeedback("COPYING IMAGES ISN'T SUPPORTED HERE, TRY SAVING IT", true);
+#endif
         }
 
         private static void SaveImage()

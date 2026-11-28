@@ -1,0 +1,346 @@
+# Duck Game Rebuilt — Android 移植（v0.8 实机版）
+
+把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
+运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
+
+## v0.8 已实机验证
+
+测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
+
+- APK 安装、启动成功；SDL3 + FNA3D OpenGL ES 3.0 正常
+- 16:9 居中 viewport + 黑边，异形屏不裁切大厅
+- SDL3 Android 焦点输入修复；MonoMod/XnaToFna 崩溃修复
+- **原生启动菜单**
+  - `HOST LAN`：开 LAN 主机
+  - `JOIN IP`：输入 `IP:PORT` 直接加入（自动补 `:1337`）
+  - `OFFLINE / LOCAL`：不开网络，本地大厅
+  - 显示本机 Wi-Fi IP，方便别人加入
+- **双虚拟摇杆 + P1/P2 动作键**
+  - P1 摇杆 / P1 动作键 / P1 `RAG` 布娃娃
+  - P2 摇杆 / P2 动作键 / P2 `R` / `P2 START` 加入
+  - 实机确认 `P2 START` 后 Player 2 成功进大厅
+- **按键编辑模式**
+  - `EDIT` 进入，拖动位置，`+/-` 改大小
+  - `DONE` 保存，重启后保留；`RESET` 恢复默认
+- **OTG 自动隐藏**
+  - 插入外接键盘/手柄/摇杆/鼠标后虚拟控件自动隐藏
+  - 拔掉后恢复，Toast + `logcat` 可查
+- LAN 主机/加入链路可用；模拟器客户端曾成功连接
+- **外部 Mods / 地图目录**
+  - 授权后创建 `/storage/emulated/0/DuckGameRebuilt/`
+  - `Levels/` 放 `.lev` 地图，`Mods/` 放 mod 文件夹
+  - 未授权时自动回退到应用私有目录（启动日志会写明路径）
+- **应用内更新检查**
+  - 启动菜单自动检查 GitHub Releases（6 小时一次）
+  - `CHECK FOR UPDATES` 可手动检查
+  - 发现新版本后显示版本说明、`下载`、`跳过此版本`、`以后`
+  - 下载走系统浏览器；Android 侧载必须由用户确认安装
+
+![原生启动菜单](../build/redmi-launcher3.png)
+
+## 原生启动菜单
+
+启动 App 先进入这个菜单，不再自动进游戏。
+
+- `HOST LAN`：创建主机，监听 UDP `1337`，大厅 Player 1 带皇冠
+- `JOIN IP`：在输入框填主机地址，例如 `192.168.1.6:1337`；不写端口自动补 `1337`
+- `OFFLINE / LOCAL`：不开网络，只玩本地大厅
+- 菜单上方显示 `HOST IP  x.x.x.x:1337`，就是当前手机 Wi-Fi 地址
+
+输入框会保存上次地址；中文输入法打出的全角 `。：` 会自动转成 `. :`。
+
+`JOIN IP` 也可以用于 ZeroTier / Tailscale 等组网 IP。
+
+## 外部 Mods / 地图目录
+
+授权“所有文件访问”后，启动器会创建：
+
+```text
+/storage/emulated/0/DuckGameRebuilt/
+├── Levels/    ← 放 .lev 地图
+├── Mods/      ← 放 mod 文件夹
+├── Options/
+├── Profiles/
+└── README.txt
+```
+
+![外部 Mods/地图目录已启用](../build/redmi-storagelauncher.png)
+
+在同一目录下的文件管理器里把地图/模组拖进去即可。游戏启动时会用这个目录作为
+`DuckFile.saveRoot`，所以 `Levels`、`Mods` 以及存档、配置都会直接落在这里。
+
+### 授权
+
+启动菜单里点橙色的：
+
+```text
+STORAGE  tap to allow Mods / Levels
+```
+
+会跳到 Android 的“所有文件访问权限”页面，允许后返回启动器，状态会变成：
+
+```text
+MODS/MAPS  /storage/emulated/0/DuckGameRebuilt
+```
+
+Android 11+ 必须给 `MANAGE_EXTERNAL_STORAGE`；Android 10 及以下用
+`WRITE_EXTERNAL_STORAGE`。未授权时游戏不会崩，只是回退到应用私有目录，
+具体路径可以在 `adb logcat -s DuckGameAndroid` 里看到：
+
+```text
+User save folder: /storage/emulated/0/DuckGameRebuilt
+Mods folder: .../Mods (present=False)
+```
+
+测试时也可以临时用 adb 授权：
+
+```powershell
+adb shell appops set com.duckgame.rebuilt MANAGE_EXTERNAL_STORAGE allow
+```
+
+### 地图
+
+把 `.lev` 文件直接放进 `Levels/`。游戏通过
+`DuckFile.levelDirectory` 扫描，地图不需要改包。
+
+### Mods
+
+把 mod 文件夹整个放进 `Mods/`，例如：
+
+```text
+/storage/emulated/0/DuckGameRebuilt/Mods/MyMod/mod.conf
+```
+
+游戏启动时会检测 `Mods/` 里是否有 **子文件夹**（自动生成的 `mods.conf` 不算）；
+有才启用 mod 加载，没有则继续用 `-nomods` 启动，避免空目录影响启动。
+
+> Android 上代码类 mod 的兼容性还在验证：.NET Framework 的 DLL、Harmony/MonoMod
+> 补丁不一定能在 .NET 10 + Android 上加载。地图和纯数据/贴图类 mod 优先，
+> 代码 mod 如果导致启动失败，先把对应文件夹移出 `Mods/`。
+
+## 应用内更新
+
+更新检查通过 GitHub Releases API 完成，代码在
+[android/UpdateChecker.cs](UpdateChecker.cs)。
+
+### 启用前必须填仓库
+
+当前 `UpdateConfig.Repository` 还是空的，所以更新检查处于禁用状态：
+
+```csharp
+public const string Repository = ""; // "yourname/DuckGameRebuilt-Android"
+```
+
+改完后重新构建即可。仓库必须是你自己的 **Android 发布仓库**，
+不要填原作者的游戏源码仓库。
+
+### 发布 tag 约定
+
+Release tag 必须是：
+
+```text
+android-v7
+android-v8
+android-v9
+```
+
+数字就是 Android 的 `versionCode`。安装包 asset 文件名带 `arm64` 会被优先选择。
+
+当前版本：
+
+```xml
+<ApplicationVersion>8</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.8</ApplicationDisplayVersion>
+```
+
+以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
+
+### 更新流程
+
+1. App 启动时检查（6 小时一次），或点 `CHECK FOR UPDATES`
+2. 发现 `tag 数字 > 本机 versionCode`，弹出更新对话框
+3. 点 `下载` 用系统浏览器打开 APK 地址
+4. 系统安装器让用户确认安装
+5. `跳过此版本` 会记住该版本，不再重复提示
+
+Android 不允许侧载应用静默安装，所以最后一步必须由用户点确认。
+
+### 签名
+
+自动更新要求新旧 APK 使用同一签名。正式发布前必须换成固定的 release keystore；
+现在还是 debug 证书。换签名会让旧版本无法直接覆盖安装。
+
+## 虚拟按键
+
+| 控件 | 映射 | 用途 |
+|---|---|---|
+| P1 摇杆 | `WASD` | Player 1 移动；菜单选光标 |
+| P1 JUMP | `Space` | 跳；菜单确认 |
+| P1 SHOOT / GRAB / QUACK | `H` / `G` / `E` | 射击 / 抓取 / 叫 |
+| P1 RAG | `F` | 布娃娃模式 |
+| P2 摇杆 | 方向键 | Player 2 移动 |
+| P2 J / S / G / Q | `RightCtrl` / `'` / `;` / `P` | Player 2 跳 / 射 / 抓 / 叫 |
+| P2 R | `O` | Player 2 布娃娃 |
+| P2 START | `=` | Player 2 加入 / 暂停 |
+| MENU | `Esc` | 打开/关闭多人菜单 |
+| EDIT | — | 编辑布局 |
+
+P2 按键默认在 P1 那一排上方，实机已确认 `P2 START` 后 Player 2 能进大厅：
+
+![P2 加入](../build/redmi-p2join.png)
+
+### 编辑布局
+
+1. 点左上 `EDIT`
+2. 点控件选中（黄色描边）
+3. 拖动改位置
+4. `+` / `-` 改大小（0.55x ~ 2.2x）
+5. `RESET` 恢复默认
+6. `DONE` 保存
+
+布局存在 `SharedPreferences`（`duckgame_controls`），重启保留。
+
+## OTG 自动隐藏 / 本地多人
+
+通过 `InputManager.InputDeviceListener` 监听：
+
+- USB / 蓝牙键盘
+- USB / 蓝牙手柄、摇杆、D-pad
+- USB / 蓝牙鼠标
+- 排除内置触摸屏、`gpio-keys`、电源/音量/耳机键、虚拟设备
+
+检测到外接设备：
+
+```text
+OTG 已连接（2 个手柄），虚拟按键已隐藏
+```
+
+拔掉后恢复。查看日志：
+
+```powershell
+adb logcat -s DuckGameAndroid
+```
+
+手柄本地合作：
+
+1. 用 USB-C 扩展坞 / OTG 分线器接 1~8 个手柄
+2. 进入大厅后每个手柄按 `Start` 加入 `OPEN SLOT`
+3. 虚拟按键自动隐藏，不抢输入
+
+> OTG 检测/多人手柄代码已经接好，但这台测试机手头没有 OTG 扩展坞和实体手柄，
+> **尚未做真实插拔回归**。如果 Toast 不出现或手柄没反应，发我
+> `adb logcat -s DuckGameAndroid` 的输出。
+
+## 安装
+
+```powershell
+adb install -r dist\DuckGameRebuilt-Android-v0.8-arm64.apk
+```
+
+要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
+
+SHA-256：
+
+```text
+D131FC08FA052EE815E2B43944A67437A3C7214DA254BBB67DCD0354AF4B86EA
+```
+
+## 联机
+
+### 主机
+
+启动菜单点 `HOST LAN`，或直接：
+
+```powershell
+adb shell am start -n com.duckgame.rebuilt/crc644ed70c027c81fa43.MainActivity `
+  --es duckgame_mode host
+```
+
+查看 IP：
+
+```powershell
+adb shell ip -f inet addr show wlan0
+```
+
+### 电脑开主机时怎么看端口
+
+Duck Game 主机端口固定是 **UDP 1337**，不是 TCP。Windows 上：
+
+```powershell
+ipconfig
+# 找 Wi-Fi / Ethernet 的 IPv4 地址，例如 192.168.1.20
+
+netstat -ano -p UDP | findstr :1337
+# 有这行说明游戏已经在监听 1337
+# UDP    0.0.0.0:1337    *:*     <PID>
+```
+
+然后用 `192.168.1.20:1337` 从手机加入。如果手机连不上：
+
+1. Windows 防火墙放行 Duck Game / UDP 1337 入站
+2. 确认电脑和手机在同一 Wi-Fi/网段
+3. 检查 1337 是否被其他程序占用：
+
+```powershell
+Get-NetUDPEndpoint -LocalPort 1337 | Select-Object LocalAddress,LocalPort,OwningProcess
+Get-Process -Id <PID>
+```
+
+### 加入
+
+启动菜单 `JOIN IP` 填入主机 IP，或：
+
+```powershell
+adb shell am start -n com.duckgame.rebuilt/crc644ed70c027c81fa43.MainActivity `
+  --es duckgame_mode join `
+  --es duckgame_ip 192.168.1.6:1337
+```
+
+游戏内控制台也可：
+
+```text
+~ 打开控制台
+lanjoin 192.168.1.6:1337
+```
+
+### 已验证测试拓扑
+
+- Redmi Note 12 Turbo：LAN 主机
+- Android 模拟器：`duckgame_mode=join`，经 PC UDP 中转连接
+- 客户端日志：`connection to ... succeeded!`
+
+## 已修改的关键点
+
+- [android/LauncherActivity.cs](LauncherActivity.cs)
+  - 原生启动菜单：Host / Join IP / Offline
+  - 本机 Wi-Fi IP 显示、上次 IP 保存
+- [android/MainActivity.cs](MainActivity.cs)
+  - SDL3 Activity、资源解包、多播锁
+  - 启动模式路由；OTG 设备监听与自动隐藏
+- [android/VirtualControls.cs](VirtualControls.cs)
+  - P1/P2 双摇杆和动作键
+  - 编辑模式、布局持久化、SDL 键盘事件注入
+- [DuckGame/src/MonoTime/Render/Graphics.cs](../DuckGame/src/MonoTime/Render/Graphics.cs)
+  - Android 16:9 letterbox viewport
+- [DuckGame/src/MonoTime/MonoMain.cs](../DuckGame/src/MonoTime/MonoMain.cs)
+  - Android 强制前台焦点
+- [DuckGame/src/DuckGame/Network/NCBasic.cs](../DuckGame/src/DuckGame/Network/NCBasic.cs)
+  - UDP 广播 + Android 多播锁
+
+## 已知问题 / 下一步
+
+- OTG 检测/多人手柄尚未用真实扩展坞/手柄回归
+- P2 没有单独的 `SELECT` 键（P2 菜单确认仍用 P1）；本地合作游玩键已齐
+- 标题菜单仍被跳过（默认直接进大厅）；标题电视 RenderTarget 黑屏
+- Steam 大厅、创意工坊、Mod、Discord RPC、TTS 已禁用
+- 未做 32 位 ARM；未按 Android 16 的 16 KB page size 重新链接
+- debug 证书，公开分发前需要 release 签名和版权确认
+
+下一步：
+
+1. 用真实 OTG 扩展坞 + 2~4 个手柄做本地合作回归
+2. 补 P2 `SELECT` / 菜单确认
+3. 修标题 RenderTarget，恢复完整主菜单
+4. release 签名 + 16 KB page size
+
+> 素材与代码版权归 Duck Game 原作者及 DGR 贡献者；公开分发前请确认授权。

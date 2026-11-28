@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -223,6 +223,20 @@ namespace DuckGame
         public static void Initialize()
         {
             _saveDirectory = "DuckGame/";
+#if ANDROID
+            // Prefer the user-visible SD-card folder so mods/levels can be
+            // dropped in with any file manager. Fall back to private storage.
+            if (!string.IsNullOrEmpty(AndroidRuntime.ExternalSaveRoot))
+            {
+                _saveRoot = AndroidRuntime.ExternalSaveRoot.TrimEnd('/', '\\') + "/";
+                _saveDirectory = "";
+            }
+            else
+            {
+                _saveRoot = AndroidRuntime.StorageRoot.TrimEnd('/', '\\') + "/";
+            }
+            appdataSave = true;
+#else
             bool flag = true;
             string oldSaveLocation = DuckFile.oldSaveLocation;
             _saveRoot = newSaveLocation;
@@ -261,6 +275,7 @@ namespace DuckGame
                 {
                 }
             }
+#endif
             DevConsole.Log(DCSection.General, "DuckFile.Initialize().. " + (_saveRoot.Contains("OneDrive/") ? "Ah, a |DGBLUE|OneDrive|WHITE| user, I see.." : ""));
             if (!DirectoryExists(saveDirectory))
                 freshInstall = true;

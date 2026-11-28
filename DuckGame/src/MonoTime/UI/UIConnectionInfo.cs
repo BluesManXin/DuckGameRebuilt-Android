@@ -1,8 +1,7 @@
-﻿using SDL2;
+using SDL2;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Profile;
 
 namespace DuckGame
 {

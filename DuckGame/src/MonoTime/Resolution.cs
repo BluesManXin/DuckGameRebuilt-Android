@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SDL2;
 using System;
@@ -91,6 +91,16 @@ namespace DuckGame
             Graphics.snap = 4f;
             if (_pendingResolution == null || Program.isLinux && !Keyboard.NothingPressed())
                 return;
+#if ANDROID
+            // Android owns the window/surface. Keep the letterboxed 16:9
+            // viewport set up by Graphics.Initialize and do not call any
+            // desktop FNA window functions (they corrupt the GL surface).
+            _pendingResolution.dimensions = new Vec2(Graphics.viewport.Width, Graphics.viewport.Height);
+            _lastApplied = _pendingResolution;
+            Options.LocalData.currentResolution = _pendingResolution;
+            _pendingResolution = null;
+            return;
+#endif
             _lastApplied = _pendingResolution;
             Options.LocalData.currentResolution = _pendingResolution;
             DevConsole.Log(DCSection.General, "Applying resolution (" + _pendingResolution.ToString() + ")");

@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -96,7 +96,7 @@ namespace DuckGame
             }
             catch (InvalidOperationException)
             {
-                /* This is the “Handle is not initialized” path — another thread (or
+                /* This is the 鈥淗andle is not initialized鈥?path 鈥?another thread (or
                    FNA itself) freed the GCHandle first.  Swallow and keep going. */
             }
         }
@@ -1026,6 +1026,28 @@ namespace DuckGame
             _biosFontCaseSensitive = new BitmapFont("biosFontCaseSensitive", 8);
             _fancyBiosFont = new FancyBitmapFont("smallFont");
             _passwordFont = new SpriteMap("passwordFont", 8, 8);
+#if ANDROID
+            // Duck Game's UI/cameras are authored for a 16:9 320x180
+            // logical canvas. Android phones are often 20:9+, so render
+            // into a centered 16:9 viewport and letterbox the rest instead
+            // of stretching/cropping the whole scene.
+            Viewport screenViewport = d.Viewport;
+            int targetHeight = screenViewport.Height;
+            int targetWidth = (int)System.Math.Round(targetHeight * (16.0 / 9.0));
+            if (targetWidth > screenViewport.Width)
+            {
+                targetWidth = screenViewport.Width;
+                targetHeight = (int)System.Math.Round(targetWidth * (9.0 / 16.0));
+            }
+            Viewport gameViewport = new Viewport(
+                screenViewport.X + (screenViewport.Width - targetWidth) / 2,
+                screenViewport.Y + (screenViewport.Height - targetHeight) / 2,
+                targetWidth,
+                targetHeight
+            );
+            d.Viewport = gameViewport;
+            _screenViewport = gameViewport;
+#endif
             Viewport viewport = d.Viewport;
             double width = viewport.Width;
             viewport = d.Viewport;

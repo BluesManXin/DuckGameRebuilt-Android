@@ -1,4 +1,4 @@
-﻿using AddedContent.Firebreak;
+using AddedContent.Firebreak;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SDL2;
@@ -616,7 +616,7 @@ namespace DuckGame
 
         public static string GetInfiniteLoopDetails()
         {
-            string str = new StackTrace(mainThread, true).ToString();
+            string str = new StackTrace(true).ToString();
             int length = str.IndexOf("at Microsoft.Xna.Framework.Game.Tick");
             return length >= 0 ? str.Substring(0, length) : str;
         }
@@ -627,7 +627,6 @@ namespace DuckGame
 
         protected override void Initialize()
         {
-
             Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
             LangHandler.Initialize();
             //IsFixedTimeStep = true; edited because i change it back after load is done
@@ -1077,8 +1076,10 @@ namespace DuckGame
 
         private void Start()
         {
+            AndroidRuntime.Trace("START_BEGIN");
             ModLoader.PostLoadMods();
             OnStart();
+            AndroidRuntime.Trace("START_AFTER_ONSTART");
             _started = true;
 
             if (!Program.IsLanTestUser) Recorderator.PostInitialize();
@@ -1183,6 +1184,13 @@ namespace DuckGame
                 Program.main.KillEverything();
                 Program.main.Exit();
             }
+#if ANDROID
+            // SDL3's Android window does not always raise the desktop-style
+            // focus events FNA expects. The Activity is foreground by the
+            // time the game loop runs, so keep input enabled.
+            framesBackInFocus = 100L;
+            Graphics.mouseVisible = false;
+#else
             if (Program.isLinux)
             {
                 if (IsActive)
@@ -1219,6 +1227,7 @@ namespace DuckGame
                 framesBackInFocus = 0L;
                 Graphics.mouseVisible = true;
             }
+#endif
             if (!GraphicsDevice.IsDisposed)
             {
                 if (!Graphics.screen.GraphicsDevice.IsDisposed)
@@ -1371,14 +1380,17 @@ namespace DuckGame
                         currentActionQueue = _thingsToLoad;
                         LoadingAction loadingAction = _thingsToLoad.Peek();
                         NloadMessage = loadingAction.label;
+                        AndroidRuntime.Trace("LOAD " + loadingAction.label + " waiting=" + loadingAction.waiting);
                         if (loadingAction.Invoke())
                         {
+                            AndroidRuntime.Trace("DONE " + loadingAction.label);
                             _thingsToLoad.Dequeue();
                             //MonoMain.loadMessage = "Things To Load " + _thingsToLoad.Count.ToString();
                             //DevConsole.Log("_thingsToLoad left " + _thingsToLoad.Count.ToString());
                         }
                         else if (loadingAction.waiting)
                         {
+                            AndroidRuntime.Trace("WAIT " + loadingAction.label);
                             break;
                         }
                     }

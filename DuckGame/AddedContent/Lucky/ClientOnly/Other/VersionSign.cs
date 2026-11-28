@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.Web.Configuration;
+using System.Diagnostics;
 
 namespace DuckGame
 {
@@ -97,7 +96,7 @@ namespace DuckGame
             }
             else if (Program.IS_DEV_BUILD)
             {
-                s = "DEV♥VER";
+                s = "DEV?VER";
                 c = Color.DeepPink;
                 Graphics.DrawString(Program.CURRENT_VERSION_ID, position + new Vec2(9, 38) - center, c, depth + 3, null, 0.35f);
             }

@@ -242,10 +242,11 @@ namespace DuckGame
         /// <returns>True if the clipboard had an image that's now being attached.</returns>
         public static bool TryAttachFromClipboard()
         {
-            if (!sendingEnabled || preparingAttachment || Program.isLinux)
+            if (!sendingEnabled || preparingAttachment || Program.isLinux || Program.IsLinuxD)
                 return false;
             byte[] imageData = null;
             string filePath = null;
+#if !ANDROID
             try
             {
                 Thread thread = new Thread(() =>
@@ -291,6 +292,7 @@ namespace DuckGame
             {
                 return false;
             }
+#endif
             if (imageData != null)
             {
                 AttachBytes(imageData, "");

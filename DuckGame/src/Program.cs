@@ -1,4 +1,4 @@
-﻿using AddedContent.Firebreak;
+using AddedContent.Firebreak;
 using DbMon.NET;
 using DGWindows;
 using Microsoft.Xna.Framework;
@@ -41,7 +41,7 @@ namespace DuckGame
         // do NOT change this you DO NOT know what you're doing -/L/u/c/k/y/ FIREBREAK
         public const string CURRENT_VERSION_ID_FORMATTED = "v" + CURRENT_VERSION_ID;
 
-        public static bool Prestart = DirtyPreStart();
+        public static bool Prestart;
 
         public static string StartinEditorLevelName;
         public static string GameDirectory;
@@ -108,6 +108,7 @@ namespace DuckGame
             {
                 return;
             }
+            Prestart = DirtyPreStart();
             //File.Delete(Path.GetFullPath("DGInput.dll"));
             try
             {
@@ -147,6 +148,10 @@ namespace DuckGame
                 MonoMain.disableDirectInput = true;
             }
             DevConsole.Log("|PINK|DGR |WHITE|" + IsLinuxD.ToString() + " " + p.ToString());
+#if ANDROID
+            // DirtyPreStart already supplied these; skip all Wine/DLL
+            // probing and Windows assembly hooks.
+#else
             gameAssembly = Assembly.GetExecutingAssembly();
             gameAssemblyName = gameAssembly.GetName().Name;
             FilePath = gameAssembly.Location;
@@ -164,7 +169,12 @@ namespace DuckGame
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(WindowsPlatformStartup.UnhandledExceptionTrapper);
             AppDomain.CurrentDomain.AssemblyResolve += new ResolveEventHandler(Resolve);
             TaskScheduler.UnobservedTaskException += UnhandledExceptionUnobserved;
-            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+#endif
+#if ANDROID
+                Directory.SetCurrentDirectory(AndroidRuntime.GameRoot);
+#else
+                Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+#endif
             AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnProcessExit);
             try
             {
@@ -195,7 +205,17 @@ namespace DuckGame
             if (fullstop)
                 return false;
 
-           
+#if ANDROID
+            // The Android host has already extracted Content/ into a writable
+            // game root and put the assemblies next to it.
+            GameDirectory = AndroidRuntime.GameRoot.TrimEnd('/', '\\') + "/";
+            gameAssembly = Assembly.GetExecutingAssembly();
+            gameAssemblyName = gameAssembly.GetName().Name;
+            FilePath = GameDirectory + "DuckGame.dll";
+            FileName = "DuckGame.dll";
+            IsLinuxD = true;
+            return true;
+#else
 
             string platformDir = IsLinuxD ? "OSX-Linux-x64"
                 : Environment.Is64BitProcess ? "Windows-x64"
@@ -236,6 +256,7 @@ namespace DuckGame
 
 
             return true;
+#endif
         }
         private static bool TryReplaceDllIfChanged(string sourcePath, string destPath, int timeoutMs = 5000, int pollIntervalMs = 200)
         {
@@ -407,7 +428,11 @@ namespace DuckGame
                 }
             }
             
-            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+            #if ANDROID
+                Directory.SetCurrentDirectory(AndroidRuntime.GameRoot);
+#else
+                Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+#endif
             MonoMain.startTime = DateTime.Now;
             commandLine = string.Join(" ", args.Select(x => x.Contains(' ') ? $"\"{x}\"" : x));
             DuckFile.Initialize();
@@ -1204,11 +1229,13 @@ namespace DuckGame
                 try
                 {
                     num = 5;
+#if !ANDROID
                     if (main != null)
                     {
                         if (main.Window != null)
                             SendMessage(main.Window.Handle, 16U, IntPtr.Zero, IntPtr.Zero);
                     }
+#endif
                 }
                 catch (Exception) { }
                 num = 6;
@@ -1528,6 +1555,11 @@ namespace DuckGame
         /// <returns>True if a newer release version exists</returns>
         public static bool CheckForNewVersion()
         {
+#if ANDROID
+            // Do not block the loading screen on an unauthenticated GitHub
+            // request; Android updates are handled by the APK installer.
+            return false;
+#else
             try
             {
                 if (NewerRebuiltVersionExists)
@@ -1543,6 +1575,7 @@ namespace DuckGame
             {
                 return false;
             }
+#endif
         }
 
         

@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.IO;
@@ -18,13 +18,16 @@ namespace DuckGame
 
         public override T Load<T>(string assetName)
         {
+#if !ANDROID
             while (blockLoading > 0 && Thread.CurrentThread != MonoMain.mainThread)
                 Thread.Sleep(2);
+#endif
             lock (Content._loadLock)
             {
                 try
                 {
-                    return base.Load<T>(assetName);
+                    T result = base.Load<T>(assetName);
+                    return result;
                 }
                 catch (Exception ex)
                 {
