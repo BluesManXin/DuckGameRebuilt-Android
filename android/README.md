@@ -1,4 +1,4 @@
-# Duck Game Rebuilt — Android 移植（v0.10 实机版）
+# Duck Game Rebuilt — Android 移植（v0.11 实机版）
 
 把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
 运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
@@ -9,7 +9,7 @@
 https://github.com/BluesManXin/DuckGameRebuilt-Android
 ```
 
-## v0.10 已实机验证
+## v0.11 已实机验证
 
 测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
 
@@ -150,6 +150,28 @@ adb shell appops set com.duckgame.rebuilt MANAGE_EXTERNAL_STORAGE allow
 > 补丁不一定能在 .NET 10 + Android 上加载。地图和纯数据/贴图类 mod 优先，
 > 代码 mod 如果导致启动失败，先把对应文件夹移出 `Mods/`。
 
+### 当前 10 个 mod 的实测结果
+
+Android 加载器已经处理了这些兼容问题：
+
+- PC mod 引用的 `DuckGame` 程序集名/版本不同：加载时改写到 Android 的 `DuckGame` 程序集
+- `Microsoft.Xna.Framework.*` 引用改写到 FNA
+- Mono.Cecil 解析失败时回退到直接加载
+- 程序集版本提升到 `1.1.8175.33388`，兼容这批 mod 的引用
+
+实测结果：
+
+```text
+LOADED   GCNItemsMod / IconicWeapons / MezzesStuff / TF2 weapon pack
+LOADED   ThomasGrenadePack / UFFMod / Weaponized / Dord's Weapons / Duckfu
+DISABLED RealisticPets
+```
+
+`RealisticPets` 使用了 `System.Windows.Forms` 和 `MonoMain.instance.Window.Handle`，
+这是 Windows 桌面专属代码，Android 没有 WinForms，所以它会在 `OnPostInitialize`
+阶段失败并被游戏禁用。这是 **mod 本身只支持 Windows**，不是加载器错误；需要改这个
+mod 的源码才能上 Android。
+
 ## 应用内更新
 
 更新检查通过 GitHub Releases API 完成，代码在
@@ -192,8 +214,8 @@ android-v9
 当前版本：
 
 ```xml
-<ApplicationVersion>10</ApplicationVersion>
-<ApplicationDisplayVersion>1.4.8.5-android.10</ApplicationDisplayVersion>
+<ApplicationVersion>11</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.11</ApplicationDisplayVersion>
 ```
 
 以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
@@ -277,7 +299,7 @@ adb logcat -s DuckGameAndroid
 ## 安装
 
 ```powershell
-adb install -r dist\DuckGameRebuilt-Android-v0.10-arm64.apk
+adb install -r dist\DuckGameRebuilt-Android-v0.11-arm64.apk
 ```
 
 要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
@@ -285,13 +307,13 @@ adb install -r dist\DuckGameRebuilt-Android-v0.10-arm64.apk
 SHA-256：
 
 ```text
-3C4D12692557788F0CE00B9B9A7B6C693708C7869D28D03FE2E494F67D6910A2
+1E5ADEFD7C7D7AA041E60F473029125CCE4DD121350C47D68A93828EBB5BFE96
 ```
 
 GitHub Release：
 
 ```text
-https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v10
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v11
 ```
 
 ## 联机
@@ -301,7 +323,7 @@ https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v10
 启动菜单点 `HOST LAN`，或直接：
 
 ```powershell
-adb shell am start -n com.duckgame.rebuilt/crc644ed70c027c81fa43.MainActivity `
+adb shell am start -n com.duckgame.rebuilt/crc644bce61bee332762a.MainActivity `
   --es duckgame_mode host
 ```
 
@@ -340,7 +362,7 @@ Get-Process -Id <PID>
 启动菜单 `JOIN IP` 填入主机 IP，或：
 
 ```powershell
-adb shell am start -n com.duckgame.rebuilt/crc644ed70c027c81fa43.MainActivity `
+adb shell am start -n com.duckgame.rebuilt/crc644bce61bee332762a.MainActivity `
   --es duckgame_mode join `
   --es duckgame_ip 192.168.1.6:1337
 ```

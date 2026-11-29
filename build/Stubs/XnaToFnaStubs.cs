@@ -1,11 +1,56 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
+using System.Runtime.Loader;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
-// Android has no mod loading. These stubs replace the desktop XnaToFna /
-// MonoMod layer, which is only used to rewrite .NET Framework mod assemblies.
+// Android mods are loaded into a small isolated context. When a mod was
+// compiled against an older DuckGame build, bind it to the running assembly
+// instead of failing on the version number.
+internal sealed class AndroidModLoadContext : AssemblyLoadContext
+{
+    private readonly string _directory;
+
+    public AndroidModLoadContext(string directory) : base(false)
+    {
+        _directory = directory ?? string.Empty;
+    }
+
+    protected override Assembly Load(AssemblyName name)
+    {
+        if (string.Equals(name.Name, "DuckGame", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name.Name, typeof(DuckGame.ModLoader).Assembly.GetName().Name,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return typeof(DuckGame.ModLoader).Assembly;
+        }
+
+        foreach (Assembly loaded in Default.Assemblies)
+        {
+            if (string.Equals(loaded.GetName().Name, name.Name,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return loaded;
+            }
+        }
+
+        try
+        {
+            string local = Path.Combine(_directory, name.Name + ".dll");
+            if (File.Exists(local))
+            {
+                return LoadFromStream(File.OpenRead(local));
+            }
+        }
+        catch
+        {
+        }
+        return null;
+    }
+}
+
 namespace XnaToFna
 {
     public static class XnaToFnaHelper
@@ -38,7 +83,29 @@ namespace XnaToFna
 
         public void ScanPath(string path) { }
         public void RelinkAll() { }
-        public Assembly RelinkToAssemblyToFile(ModuleDefinition module, string path) => null;
+        public Assembly RelinkToAssemblyToFile(ModuleDefinition module, string path)
+        {
+            // Android has no MonoMod/XnaToFna relinker. Load the mod assembly
+            // directly so portable mods can at least be probed; unsupported
+            // assemblies throw and are reported by the mod status viewer.
+            try
+            {
+                string source = module?.FileName;
+                if (!string.IsNullOrEmpty(source) && System.IO.File.Exists(source))
+                {
+                    var context = new AndroidModLoadContext(
+                        System.IO.Path.GetDirectoryName(source));
+                    using (FileStream stream = System.IO.File.OpenRead(source))
+                    {
+                        return context.LoadFromStream(stream);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
         public void Dispose() { }
     }
 

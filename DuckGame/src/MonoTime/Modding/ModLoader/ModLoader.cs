@@ -300,6 +300,90 @@ namespace DuckGame
         }
 
 
+#if ANDROID
+        private static void LoadAndroidModAssembly(ModConfiguration modConfig, string path)
+        {
+            try
+            {
+                modConfig.SortedTypeNames = GetAllTypeNames(path);
+            }
+            catch
+            {
+            }
+
+            // PC mods reference the game assembly version they were compiled
+            // against. Rewrite those references to the running DuckGame/FNA
+            // assemblies before loading, otherwise even portable mods fail
+            // with "Could not load DuckGame, Version=...".
+            AssemblyName duckGameName = typeof(ModLoader).Assembly.GetName();
+            AssemblyName fnaName = typeof(Microsoft.Xna.Framework.Game).Assembly.GetName();
+            var resolver = new DefaultAssemblyResolver();
+            resolver.AddSearchDirectory(Path.GetDirectoryName(path));
+            var reader = new ReaderParameters
+            {
+                ReadSymbols = false,
+                AssemblyResolver = resolver
+            };
+            try
+            {
+                using (ModuleDefinition module = ModuleDefinition.ReadModule(path, reader))
+                {
+                    foreach (AssemblyNameReference reference in module.AssemblyReferences)
+                    {
+                        if (string.Equals(reference.Name, "DuckGame",
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            reference.Name = duckGameName.Name;
+                            reference.Version = duckGameName.Version;
+                            reference.PublicKeyToken = new byte[0];
+                        }
+                        else if (reference.Name.StartsWith("Microsoft.Xna.Framework",
+                                     StringComparison.OrdinalIgnoreCase))
+                        {
+                            reference.Name = fnaName.Name;
+                            reference.Version = fnaName.Version;
+                            reference.PublicKeyToken = new byte[0];
+                        }
+                        else
+                        {
+                            foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
+                            {
+                                AssemblyName loadedName = loaded.GetName();
+                                if (string.Equals(loadedName.Name, reference.Name,
+                                        StringComparison.OrdinalIgnoreCase))
+                                {
+                                    reference.Version = loadedName.Version;
+                                    reference.PublicKeyToken = new byte[0];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    using (var memory = new MemoryStream())
+                    {
+                        module.Write(memory);
+                        memory.Position = 0;
+                        var context = new AndroidModLoadContext(Path.GetDirectoryName(path));
+                        modConfig.assembly = context.LoadFromStream(memory);
+                    }
+                }
+            }
+            catch
+            {
+                // Some .NET Framework mods cannot be resolved by Mono.Cecil
+                // (for example mscorlib 4.0). Fall back to a direct load with
+                // the Android assembly resolver, which can still bind them to
+                // the running DuckGame.Android assembly.
+                var context = new AndroidModLoadContext(Path.GetDirectoryName(path));
+                using (FileStream stream = File.OpenRead(path))
+                {
+                    modConfig.assembly = context.LoadFromStream(stream);
+                }
+            }
+        }
+#endif
+
         public static void FixLoadAssembly(ModConfiguration modConfig, string path)
         {
             path = path.Replace("\\", "/");
@@ -617,6 +701,9 @@ namespace DuckGame
                                     GetOrLoad(dependency, ref modLoadStack, ref loadableMods);
                             }
                             string assemblypath = modConfig.isDynamic ? modConfig.tempAssemblyPath : modConfig.assemblyPath;
+#if ANDROID
+                            LoadAndroidModAssembly(modConfig, assemblypath);
+#else
                             if (modConfig.noRecompilation)
                             {
                                 modConfig.assembly = Assembly.Load(File.ReadAllBytes(assemblypath));
@@ -625,6 +712,7 @@ namespace DuckGame
                             {
                                 FixLoadAssembly(modConfig, assemblypath);
                             }
+#endif
                             MonoMain.loadedModsWithAssemblies.Add(modConfig);
                             Type[] array1 = modConfig.assembly.GetExportedTypes().Where(type => type.IsSubclassOf(typeof(IManageContent)) && type.IsPublic && type.IsClass && !type.IsAbstract).ToArray();
                             modConfig.contentManager = array1.Length <= 1 ? ContentManagers.GetContentManager(array1.Length == 1 ? array1[0] : null) : throw new ModTypeMissingException(modConfig.uniqueID + " has more than one content manager class");
