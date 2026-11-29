@@ -1,4 +1,4 @@
-# Duck Game Rebuilt — Android 移植（v0.11 实机版）
+# Duck Game Rebuilt — Android 移植（v0.12 实机版）
 
 把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
 运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
@@ -9,7 +9,7 @@
 https://github.com/BluesManXin/DuckGameRebuilt-Android
 ```
 
-## v0.11 已实机验证
+## v0.12 已实机验证
 
 测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
 
@@ -214,8 +214,8 @@ android-v9
 当前版本：
 
 ```xml
-<ApplicationVersion>11</ApplicationVersion>
-<ApplicationDisplayVersion>1.4.8.5-android.11</ApplicationDisplayVersion>
+<ApplicationVersion>12</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.12</ApplicationDisplayVersion>
 ```
 
 以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
@@ -271,8 +271,10 @@ P2 按键默认在 P1 那一排上方，实机已确认 `P2 START` 后 Player 2 
 
 - USB / 蓝牙键盘
 - USB / 蓝牙手柄、摇杆、D-pad
-- USB / 蓝牙鼠标
-- 排除内置触摸屏、`gpio-keys`、电源/音量/耳机键、虚拟设备
+- 鼠标单独连接不会隐藏（鼠标不能独立操作游戏）
+- 排除内置触摸屏、`gpio-keys`、电源/音量/耳机键、`uinput`、指纹、
+  `goodix`、`pmic`、`qcom`、`mtk`、触摸/传感器/虚拟设备
+- 启动菜单有 `OTG AUTO: ON/OFF` 开关；某些机型误报时直接关掉即可
 
 检测到外接设备：
 
@@ -285,6 +287,9 @@ OTG 已连接（2 个手柄），虚拟按键已隐藏
 ```powershell
 adb logcat -s DuckGameAndroid
 ```
+
+日志会逐个列出设备名、source、`external`、`virtual`，真我/一加等机型误报时
+可以直接看到是哪个内置设备被误判。
 
 手柄本地合作：
 
@@ -299,7 +304,7 @@ adb logcat -s DuckGameAndroid
 ## 安装
 
 ```powershell
-adb install -r dist\DuckGameRebuilt-Android-v0.11-arm64.apk
+adb install -r dist\DuckGameRebuilt-Android-v0.12-arm64.apk
 ```
 
 要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
@@ -307,13 +312,13 @@ adb install -r dist\DuckGameRebuilt-Android-v0.11-arm64.apk
 SHA-256：
 
 ```text
-1E5ADEFD7C7D7AA041E60F473029125CCE4DD121350C47D68A93828EBB5BFE96
+FBC4C5F5552F806E11DC0EF0773C072E9FDD41C6029C22FC06C326CF245DC6BE
 ```
 
 GitHub Release：
 
 ```text
-https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v11
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v12
 ```
 
 ## 联机

@@ -34,7 +34,9 @@ namespace DuckGame.Android
         private TextView _storageStatus;
         private TextView _modsToggle;
         private TextView _modsList;
+        private TextView _otgToggle;
         private bool _modsEnabled = true;
+        private bool _otgAutoHide = true;
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
@@ -52,6 +54,7 @@ namespace DuckGame.Android
             UpdateHostIp();
             UpdateStorageStatus();
             UpdateModsStatus();
+            UpdateOtgStatus();
         }
 
         public override void OnWindowFocusChanged(bool hasFocus)
@@ -160,8 +163,20 @@ namespace DuckGame.Android
             _modsList.SetTextColor(global::Android.Graphics.Color.ParseColor("#8FA6B5"));
             _modsList.Click += (sender, e) => ShowModList();
             modsRow.AddView(_modsList);
+
+            _otgAutoHide = GetSharedPreferences(Prefs, FileCreationMode.Private)
+                .GetBoolean("otg_auto_hide", true);
+            _otgToggle = new TextView(this)
+            {
+                Text = "   OTG AUTO: ON",
+                TextSize = 10f
+            };
+            _otgToggle.SetTextColor(global::Android.Graphics.Color.ParseColor("#8FA6B5"));
+            _otgToggle.Click += (sender, e) => ToggleOtgAuto();
+            modsRow.AddView(_otgToggle);
             root.AddView(modsRow, MarginWrap(0, 0, 0, 0));
             UpdateModsStatus();
+            UpdateOtgStatus();
 
             var joinLabel = new TextView(this)
             {
@@ -307,6 +322,25 @@ namespace DuckGame.Android
             GetSharedPreferences(Prefs, FileCreationMode.Private)
                 .Edit().PutBoolean("mods_enabled", _modsEnabled).Apply();
             UpdateModsStatus();
+        }
+
+        private void ToggleOtgAuto()
+        {
+            _otgAutoHide = !_otgAutoHide;
+            GetSharedPreferences(Prefs, FileCreationMode.Private)
+                .Edit().PutBoolean("otg_auto_hide", _otgAutoHide).Apply();
+            UpdateOtgStatus();
+        }
+
+        private void UpdateOtgStatus()
+        {
+            if (_otgToggle == null)
+            {
+                return;
+            }
+            _otgToggle.Text = _otgAutoHide ? "   OTG AUTO: ON" : "   OTG AUTO: OFF";
+            _otgToggle.SetTextColor(global::Android.Graphics.Color.ParseColor(
+                _otgAutoHide ? "#8FA6B5" : "#D08A4A"));
         }
 
         private string SaveRoot =>

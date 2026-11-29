@@ -37,6 +37,7 @@ namespace DuckGame.Android
         private InputManager _inputManager;
         private InputDeviceListener _inputDeviceListener;
         private bool _otgConnected;
+        private bool _otgAutoHide = true;
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
@@ -55,6 +56,9 @@ namespace DuckGame.Android
             {
                 _modsEnabled = Intent.GetBooleanExtra("duckgame_mods", true);
             }
+            _otgAutoHide = GetSharedPreferences("duckgame_launcher",
+                    global::Android.Content.FileCreationMode.Private)
+                .GetBoolean("otg_auto_hide", true);
 
             base.OnCreate(savedInstanceState);
             Window.AddFlags(global::Android.Views.WindowManagerFlags.KeepScreenOn);
@@ -191,6 +195,13 @@ namespace DuckGame.Android
                 return;
             }
 
+            if (!_otgAutoHide)
+            {
+                _otgConnected = false;
+                _virtualControls.Visibility = ViewStates.Visible;
+                return;
+            }
+
             bool external = false;
             int gamepads = 0;
             string names = string.Empty;
@@ -199,20 +210,26 @@ namespace DuckGame.Android
                 foreach (int id in _inputManager.GetInputDeviceIds())
                 {
                     global::Android.Views.InputDevice device = _inputManager.GetInputDevice(id);
-                    if (device == null || device.IsVirtual)
+                    if (device == null)
                     {
                         continue;
                     }
 
                     InputSourceType sources = device.Sources;
+                    Log.Info(Tag, "Input " + id + ": name='" + device.Name +
+                                  "' sources=" + sources + " external=" + device.IsExternal +
+                                  " virtual=" + device.IsVirtual);
+
+                    if (device.IsVirtual || IsBuiltInInputDevice(device.Name) ||
+                        (sources & InputSourceType.Touchscreen) != 0)
+                    {
+                        continue;
+                    }
+
                     bool isPad = (sources & (InputSourceType.Gamepad | InputSourceType.Joystick |
                                              InputSourceType.Dpad)) != 0;
-                    bool isKeyboard = (sources & InputSourceType.Keyboard) != 0 &&
-                                      (sources & InputSourceType.Touchscreen) == 0 &&
-                                      !IsBuiltInKeyDevice(device.Name);
-                    bool isMouse = (sources & InputSourceType.Mouse) != 0 &&
-                                   (sources & InputSourceType.Touchscreen) == 0;
-                    if (!isPad && !isKeyboard && !isMouse)
+                    bool isKeyboard = (sources & InputSourceType.Keyboard) != 0;
+                    if (!isPad && !isKeyboard)
                     {
                         continue;
                     }
@@ -224,7 +241,7 @@ namespace DuckGame.Android
                     }
                     else
                     {
-                        isExternal = isPad || isKeyboard || isMouse;
+                        isExternal = true;
                     }
 
                     if (isExternal)
@@ -261,14 +278,31 @@ namespace DuckGame.Android
             _virtualControls.Visibility = external ? ViewStates.Gone : ViewStates.Visible;
         }
 
-        private static bool IsBuiltInKeyDevice(string name)
+        private static bool IsBuiltInInputDevice(string name)
         {
             string lower = (name ?? string.Empty).ToLowerInvariant();
             return lower.Contains("gpio") ||
                    lower.Contains("keypad") ||
                    lower.Contains("power") ||
                    lower.Contains("volume") ||
-                   lower.Contains("headset");
+                   lower.Contains("headset") ||
+                   lower.Contains("jack") ||
+                   lower.Contains("uinput") ||
+                   lower.Contains("goodix") ||
+                   lower.Contains("fpc") ||
+                   lower.Contains("pmic") ||
+                   lower.Contains("qcom") ||
+                   lower.Contains("haptic") ||
+                   lower.Contains("sensor") ||
+                   lower.Contains("hall") ||
+                   lower.Contains("stylus") ||
+                   lower.Contains("touchpanel") ||
+                   lower.Contains("touch panel") ||
+                   lower.Contains("tp_") ||
+                   lower.Contains("_tp") ||
+                   lower.Contains("button") ||
+                   lower.Contains("mtk") ||
+                   lower.Contains("virtual");
         }
 
         public override void OnConfigurationChanged(Configuration newConfig)
