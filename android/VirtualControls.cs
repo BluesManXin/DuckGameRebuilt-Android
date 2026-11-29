@@ -77,11 +77,42 @@ namespace DuckGame.Android
 
         public static void SetStick(int player, float x, float y)
         {
-            const float dead = 0.30f;
-            bool left = x < -dead;
-            bool right = x > dead;
-            bool up = y < -dead;
-            bool down = y > dead;
+            float magnitude = (float)Math.Sqrt(x * x + y * y);
+            bool left = false;
+            bool right = false;
+            bool up = false;
+            bool down = false;
+
+            // Radial dead zone. The old per-axis 0.30 threshold made a
+            // shallow diagonal drop one axis (for example, only D instead of
+            // W+D). Quantize to eight directions so both axes are always
+            // emitted for diagonal octants.
+            if (magnitude >= 0.15f)
+            {
+                double angle = Math.Atan2(y, x);
+                int octant = (int)Math.Round(angle / (Math.PI / 4.0));
+                if (octant > 4)
+                {
+                    octant -= 8;
+                }
+                else if (octant < -4)
+                {
+                    octant += 8;
+                }
+
+                switch (octant)
+                {
+                    case 0: right = true; break;
+                    case 1: right = true; down = true; break;
+                    case 2: down = true; break;
+                    case 3: left = true; down = true; break;
+                    case 4:
+                    case -4: left = true; break;
+                    case -3: left = true; up = true; break;
+                    case -2: up = true; break;
+                    case -1: right = true; up = true; break;
+                }
+            }
 
             if (player == 1)
             {

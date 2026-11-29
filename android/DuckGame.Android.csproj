@@ -7,8 +7,8 @@
     <ApplicationId>com.duckgame.rebuilt</ApplicationId>
     <AssemblyVersion>1.1.8175.33388</AssemblyVersion>
     <ApplicationTitle>Duck Game Rebuilt</ApplicationTitle>
-    <ApplicationVersion>12</ApplicationVersion>
-    <ApplicationDisplayVersion>1.4.8.5-android.12</ApplicationDisplayVersion>
+    <ApplicationVersion>13</ApplicationVersion>
+    <ApplicationDisplayVersion>1.4.8.5-android.13</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <AndroidSdkDirectory>D:\Android\Sdk</AndroidSdkDirectory>
     <AndroidNdkDirectory>D:\Android\Sdk\ndk\27.2.12479018</AndroidNdkDirectory>

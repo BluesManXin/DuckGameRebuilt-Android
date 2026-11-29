@@ -1,4 +1,4 @@
-# Duck Game Rebuilt — Android 移植（v0.12 实机版）
+# Duck Game Rebuilt — Android 移植（v0.13 实机版）
 
 把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
 运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
@@ -9,7 +9,7 @@
 https://github.com/BluesManXin/DuckGameRebuilt-Android
 ```
 
-## v0.12 已实机验证
+## v0.13 已实机验证
 
 测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
 
@@ -214,8 +214,8 @@ android-v9
 当前版本：
 
 ```xml
-<ApplicationVersion>12</ApplicationVersion>
-<ApplicationDisplayVersion>1.4.8.5-android.12</ApplicationDisplayVersion>
+<ApplicationVersion>13</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.13</ApplicationDisplayVersion>
 ```
 
 以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
@@ -249,6 +249,9 @@ Android 不允许侧载应用静默安装，所以最后一步必须由用户点
 | P2 START | `=` | Player 2 加入 / 暂停 |
 | MENU | `Esc` | 打开/关闭多人菜单 |
 | EDIT | — | 编辑布局 |
+
+摇杆用 **八方向量化 + 径向死区**：斜着推时同时发送两个轴（例如 `W+D`），
+不会因为某个分量略小就只剩一个方向。死区 0.15。
 
 P2 按键默认在 P1 那一排上方，实机已确认 `P2 START` 后 Player 2 能进大厅：
 
@@ -304,7 +307,7 @@ adb logcat -s DuckGameAndroid
 ## 安装
 
 ```powershell
-adb install -r dist\DuckGameRebuilt-Android-v0.12-arm64.apk
+adb install -r dist\DuckGameRebuilt-Android-v0.13-arm64.apk
 ```
 
 要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
@@ -312,13 +315,13 @@ adb install -r dist\DuckGameRebuilt-Android-v0.12-arm64.apk
 SHA-256：
 
 ```text
-FBC4C5F5552F806E11DC0EF0773C072E9FDD41C6029C22FC06C326CF245DC6BE
+B381CBBFBF59543F16A223DF5CB9E6CAEF3C9B24E6E9D0B9BD580595D3F6E0E1
 ```
 
 GitHub Release：
 
 ```text
-https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v12
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v13
 ```
 
 ## 联机
