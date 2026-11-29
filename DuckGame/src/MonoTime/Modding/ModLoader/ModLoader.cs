@@ -1447,9 +1447,61 @@ namespace DuckGame
             catch (Exception) { }
         }
 
+        internal static void WriteModStatus()
+        {
+#if ANDROID
+            try
+            {
+                string directory = DuckFile.saveDirectory;
+                System.IO.Directory.CreateDirectory(directory);
+                var lines = new List<string>();
+                foreach (Mod mod in allMods)
+                {
+                    ModConfiguration config = mod.configuration;
+                    string state;
+                    if (config.disabled)
+                    {
+                        state = "DISABLED";
+                    }
+                    else if (!string.IsNullOrEmpty(config.error))
+                    {
+                        state = "ERROR";
+                    }
+                    else
+                    {
+                        state = "LOADED";
+                    }
+
+                    string folder = System.IO.Path.GetFileName(
+                        (config.directory ?? string.Empty).TrimEnd('/', '\\'));
+                    string error = (config.error ?? string.Empty)
+                        .Replace('\t', ' ')
+                        .Replace('\r', ' ')
+                        .Replace('\n', ' ');
+                    if (error.Length > 300)
+                    {
+                        error = error.Substring(0, 300);
+                    }
+                    lines.Add(state + "\t" + folder + "\t" + config.name + "\t" +
+                              config.uniqueID + "\t" + error);
+                }
+                if (lines.Count == 0)
+                {
+                    lines.Add("NOMODS\t\t\t\t");
+                }
+                System.IO.File.WriteAllLines(
+                    System.IO.Path.Combine(directory, "mod_status.txt"), lines);
+            }
+            catch
+            {
+            }
+#endif
+        }
+
         internal static void PostLoadMods()
         {
             runningModloadCode = true;
+            WriteModStatus();
             foreach (Mod sortedAccessibleMod in (IEnumerable<Mod>)_sortedAccessibleMods)
             {
                 try
@@ -1474,6 +1526,7 @@ namespace DuckGame
             if (!modsEnabled)
                 modHash = "nomods";
             runningModloadCode = false;
+            WriteModStatus();
             if (Program.lateCrash)
             {
                 throw new Exception("Late crash used!");

@@ -31,6 +31,7 @@ namespace DuckGame.Android
         private static bool _started;
         private static string _joinAddress;
         private string _launchMode = "host";
+        private bool _modsEnabled = true;
         private WifiManager.MulticastLock _multicastLock;
         private VirtualControlsOverlay _virtualControls;
         private InputManager _inputManager;
@@ -49,6 +50,10 @@ namespace DuckGame.Android
             if (_launchMode == "join")
             {
                 _joinAddress = Intent.GetStringExtra("duckgame_ip");
+            }
+            if (Intent != null && Intent.HasExtra("duckgame_mods"))
+            {
+                _modsEnabled = Intent.GetBooleanExtra("duckgame_mods", true);
             }
 
             base.OnCreate(savedInstanceState);
@@ -352,7 +357,7 @@ namespace DuckGame.Android
                     "-nointro",
                     "-nofullscreen"
                 };
-                if (!hasMods)
+                if (!_modsEnabled || !hasMods)
                 {
                     args.Add("-nomods");
                 }

@@ -1,4 +1,4 @@
-# Duck Game Rebuilt — Android 移植（v0.9 实机版）
+# Duck Game Rebuilt — Android 移植（v0.10 实机版）
 
 把 [TheFlyingFoool/DuckGameRebuilt](https://github.com/TheFlyingFoool/DuckGameRebuilt)
 运行到 Android 的移植工程。目标是 **arm64 手机/平板 + 触屏/外接键鼠/手柄 + 局域网/组网联机**。
@@ -9,7 +9,7 @@
 https://github.com/BluesManXin/DuckGameRebuilt-Android
 ```
 
-## v0.9 已实机验证
+## v0.10 已实机验证
 
 测试机：Redmi Note 12 Turbo（`23049RAD8C`，Android 14，arm64-v8a，已 root）
 
@@ -36,6 +36,10 @@ https://github.com/BluesManXin/DuckGameRebuilt-Android
   - 授权后创建 `/storage/emulated/0/DuckGameRebuilt/`
   - `Levels/` 放 `.lev` 地图，`Mods/` 放 mod 文件夹
   - 未授权时自动回退到应用私有目录（启动日志会写明路径）
+- **Mods 开关和加载状态**
+  - 启动菜单 `MODS: ON/OFF` 一键切换
+  - `VIEW MOD LIST` 查看每个 mod 是 LOADED / ERROR / DISABLED / 未加载
+  - 游戏把结果写到 `mod_status.txt`，错误原因直接显示
 - **应用内更新检查**
   - 启动菜单自动检查 GitHub Releases（6 小时一次）
   - `CHECK FOR UPDATES` 可手动检查
@@ -120,6 +124,28 @@ adb shell appops set com.duckgame.rebuilt MANAGE_EXTERNAL_STORAGE allow
 游戏启动时会检测 `Mods/` 里是否有 **子文件夹**（自动生成的 `mods.conf` 不算）；
 有才启用 mod 加载，没有则继续用 `-nomods` 启动，避免空目录影响启动。
 
+### Mods 开关 / 查看状态
+
+启动菜单里：
+
+- 点 `MODS: ON` / `MODS: OFF` 直接切换
+- 点 `VIEW MOD LIST` 查看每个 mod 的状态
+
+状态由游戏在加载完 mod 后写到：
+
+```text
+/storage/emulated/0/DuckGameRebuilt/mod_status.txt
+```
+
+状态含义：
+
+- `LOADED`：已加载
+- `ERROR`：加载报错，括号后会带原因
+- `DISABLED`：被 `mods.conf` 禁用
+- `NOT LOADED / NO STATUS`：还没用 MODS ON 启动过，或扫描到了但游戏没记录
+
+![Mod 列表](../build/redmi-modlist.png)
+
 > Android 上代码类 mod 的兼容性还在验证：.NET Framework 的 DLL、Harmony/MonoMod
 > 补丁不一定能在 .NET 10 + Android 上加载。地图和纯数据/贴图类 mod 优先，
 > 代码 mod 如果导致启动失败，先把对应文件夹移出 `Mods/`。
@@ -166,8 +192,8 @@ android-v9
 当前版本：
 
 ```xml
-<ApplicationVersion>9</ApplicationVersion>
-<ApplicationDisplayVersion>1.4.8.5-android.9</ApplicationDisplayVersion>
+<ApplicationVersion>10</ApplicationVersion>
+<ApplicationDisplayVersion>1.4.8.5-android.10</ApplicationDisplayVersion>
 ```
 
 以后每次发布递增 `ApplicationVersion`，tag 也同步递增。
@@ -251,7 +277,7 @@ adb logcat -s DuckGameAndroid
 ## 安装
 
 ```powershell
-adb install -r dist\DuckGameRebuilt-Android-v0.9-arm64.apk
+adb install -r dist\DuckGameRebuilt-Android-v0.10-arm64.apk
 ```
 
 要求 Android 7.0+（minSdk 24），arm64；APK 约 227 MB，debug 签名。
@@ -259,13 +285,13 @@ adb install -r dist\DuckGameRebuilt-Android-v0.9-arm64.apk
 SHA-256：
 
 ```text
-DD05D4CF9691A95AFE43518BA8D5CA75A75D1D852DABF182F2ADC53434589B92
+3C4D12692557788F0CE00B9B9A7B6C693708C7869D28D03FE2E494F67D6910A2
 ```
 
 GitHub Release：
 
 ```text
-https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v9
+https://github.com/BluesManXin/DuckGameRebuilt-Android/releases/tag/android-v10
 ```
 
 ## 联机

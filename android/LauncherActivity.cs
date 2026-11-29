@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -30,6 +32,9 @@ namespace DuckGame.Android
         private EditText _ipInput;
         private TextView _hostIp;
         private TextView _storageStatus;
+        private TextView _modsToggle;
+        private TextView _modsList;
+        private bool _modsEnabled = true;
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
@@ -46,6 +51,7 @@ namespace DuckGame.Android
             HideSystemUi();
             UpdateHostIp();
             UpdateStorageStatus();
+            UpdateModsStatus();
         }
 
         public override void OnWindowFocusChanged(bool hasFocus)
@@ -129,6 +135,33 @@ namespace DuckGame.Android
             _storageStatus.Click += (sender, e) => RequestStorageAccess();
             root.AddView(_storageStatus, MarginWrap(0, 2, 0, 0));
             UpdateStorageStatus();
+
+            _modsEnabled = GetSharedPreferences(Prefs, FileCreationMode.Private)
+                .GetBoolean("mods_enabled", true);
+            var modsRow = new LinearLayout(this)
+            {
+                Orientation = Orientation.Horizontal
+            };
+            modsRow.SetGravity(GravityFlags.Center);
+            _modsToggle = new TextView(this)
+            {
+                Text = "MODS: ON",
+                TextSize = 10f
+            };
+            _modsToggle.SetTextColor(global::Android.Graphics.Color.ParseColor("#5E9E97"));
+            _modsToggle.Click += (sender, e) => ToggleMods();
+            modsRow.AddView(_modsToggle);
+
+            _modsList = new TextView(this)
+            {
+                Text = "   VIEW MOD LIST",
+                TextSize = 10f
+            };
+            _modsList.SetTextColor(global::Android.Graphics.Color.ParseColor("#8FA6B5"));
+            _modsList.Click += (sender, e) => ShowModList();
+            modsRow.AddView(_modsList);
+            root.AddView(modsRow, MarginWrap(0, 0, 0, 0));
+            UpdateModsStatus();
 
             var joinLabel = new TextView(this)
             {
@@ -268,6 +301,177 @@ namespace DuckGame.Android
             }
         }
 
+        private void ToggleMods()
+        {
+            _modsEnabled = !_modsEnabled;
+            GetSharedPreferences(Prefs, FileCreationMode.Private)
+                .Edit().PutBoolean("mods_enabled", _modsEnabled).Apply();
+            UpdateModsStatus();
+        }
+
+        private string SaveRoot =>
+            HasStorageAccess()
+                ? ExternalRoot
+                : Path.Combine(FilesDir.AbsolutePath, "DuckGame");
+
+        private string ModsRoot => Path.Combine(SaveRoot, "Mods");
+
+        private void UpdateModsStatus()
+        {
+            if (_modsToggle == null)
+            {
+                return;
+            }
+            if (!_modsEnabled)
+            {
+                _modsToggle.Text = "MODS: OFF";
+                _modsToggle.SetTextColor(global::Android.Graphics.Color.ParseColor("#D08A4A"));
+                return;
+            }
+            int loaded = 0;
+            try
+            {
+                foreach (ModStatusEntry entry in ReadModStatus().Values)
+                {
+                    if (entry.State == "LOADED")
+                    {
+                        loaded++;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            _modsToggle.Text = loaded > 0 ? "MODS: ON (" + loaded + ")" : "MODS: ON";
+            _modsToggle.SetTextColor(global::Android.Graphics.Color.ParseColor("#5E9E97"));
+        }
+
+        private sealed class ModStatusEntry
+        {
+            public string State;
+            public string Folder;
+            public string Name;
+            public string Error;
+        }
+
+        private Dictionary<string, ModStatusEntry> ReadModStatus()
+        {
+            var result = new Dictionary<string, ModStatusEntry>();
+            string path = Path.Combine(SaveRoot, "mod_status.txt");
+            if (!File.Exists(path))
+            {
+                return result;
+            }
+            foreach (string line in File.ReadAllLines(path))
+            {
+                string[] parts = line.Split('\t');
+                if (parts.Length < 3 || parts[0] == "NOMODS")
+                {
+                    continue;
+                }
+                var entry = new ModStatusEntry
+                {
+                    State = parts[0],
+                    Folder = parts[1],
+                    Name = parts[2],
+                    Error = parts.Length > 4 ? parts[4] : string.Empty
+                };
+                string key = !string.IsNullOrEmpty(entry.Folder) ? entry.Folder : entry.Name;
+                if (!string.IsNullOrEmpty(key))
+                {
+                    result[key] = entry;
+                }
+            }
+            return result;
+        }
+
+        private void ShowModList()
+        {
+            var text = new StringBuilder();
+            Dictionary<string, ModStatusEntry> status;
+            try
+            {
+                status = ReadModStatus();
+            }
+            catch (Exception e)
+            {
+                text.AppendLine("Could not read mod status: " + e.Message);
+                status = new Dictionary<string, ModStatusEntry>();
+            }
+
+            int loaded = 0;
+            int errors = 0;
+            int disabled = 0;
+            int unknown = 0;
+            try
+            {
+                if (!Directory.Exists(ModsRoot))
+                {
+                    text.AppendLine("Mods folder not found:");
+                    text.AppendLine(ModsRoot);
+                }
+                else
+                {
+                    var folders = new List<string>(Directory.GetDirectories(ModsRoot));
+                    folders.Sort(StringComparer.OrdinalIgnoreCase);
+                    foreach (string folder in folders)
+                    {
+                        string name = Path.GetFileName(folder);
+                        if (status.TryGetValue(name, out ModStatusEntry entry))
+                        {
+                            string stateLabel = entry.State;
+                            if (entry.State == "LOADED") loaded++;
+                            else if (entry.State == "ERROR") errors++;
+                            else if (entry.State == "DISABLED") disabled++;
+                            if (!string.IsNullOrEmpty(entry.Error))
+                            {
+                                stateLabel += "  " + entry.Error;
+                            }
+                            text.AppendLine("[" + stateLabel + "] " + name);
+                        }
+                        else
+                        {
+                            unknown++;
+                            text.AppendLine("[NOT LOADED / NO STATUS] " + name);
+                        }
+                    }
+                    if (folders.Count == 0)
+                    {
+                        text.AppendLine("No mod folders in:");
+                        text.AppendLine(ModsRoot);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                text.AppendLine("Could not scan mods: " + e.Message);
+            }
+
+            text.AppendLine();
+            text.AppendLine("Loaded: " + loaded + "   Error: " + errors +
+                            "   Disabled: " + disabled + "   No status: " + unknown);
+            text.AppendLine("Mods switch: " + (_modsEnabled ? "ON" : "OFF"));
+            text.AppendLine();
+            text.AppendLine("Status is written by the game after loading mods.");
+            text.AppendLine("Launch the game with MODS ON once to refresh it.");
+
+            var scroll = new ScrollView(this);
+            var label = new TextView(this)
+            {
+                Text = text.ToString(),
+                TextSize = 12f
+            };
+            label.SetTextColor(global::Android.Graphics.Color.White);
+            label.SetPadding(Dp(12), Dp(8), Dp(12), Dp(8));
+            scroll.AddView(label);
+
+            new AlertDialog.Builder(this)
+                .SetTitle("Mods")
+                .SetView(scroll)
+                .SetPositiveButton("关闭", (sender, args) => { })
+                .Show();
+        }
+
         private void UpdateStorageStatus()
         {
             if (_storageStatus == null)
@@ -389,6 +593,7 @@ namespace DuckGame.Android
 
             var intent = new Intent(this, typeof(MainActivity));
             intent.PutExtra("duckgame_mode", mode);
+            intent.PutExtra("duckgame_mods", _modsEnabled);
             if (!string.IsNullOrEmpty(joinAddress))
             {
                 intent.PutExtra("duckgame_ip", joinAddress);
